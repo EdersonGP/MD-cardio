@@ -1,0 +1,67 @@
+{
+  "semillas": [
+    42,
+    123,
+    2026,
+    7,
+    99
+  ],
+  "particiones": "70/15/15 estratificadas (resultados/nuevo_experimento/particiones)",
+  "scaler": "MinMaxScaler ajustado solo con train",
+  "umbral": 0.5,
+  "cnn": {
+    "optimizador": "Adam",
+    "learning_rate": 0.001,
+    "perdida": "binary_crossentropy",
+    "metricas_compilacion": [
+      "accuracy",
+      "AUC"
+    ],
+    "batch_size": 32,
+    "epocas_maximas": 100,
+    "early_stopping": {
+      "monitor": "val_loss",
+      "patience": 10,
+      "restore_best_weights": true,
+      "min_delta": 0.0
+    }
+  },
+  "logistic_regression": {
+    "C": 1.0,
+    "penalty": "l2",
+    "solver": "lbfgs",
+    "max_iter": 1000
+  },
+  "random_forest": {
+    "n_estimators": 300,
+    "max_depth": null,
+    "min_samples_leaf": 1,
+    "n_jobs": -1
+  },
+  "entorno": {
+    "python": "3.11.9",
+    "numpy": "2.1.3",
+    "pandas": "2.2.3",
+    "scikit-learn": "1.6.1",
+    "scipy": "1.15.1",
+    "matplotlib": "3.9.4",
+    "sistema_operativo": "Windows 10 (10.0.26100)",
+    "maquina": "AMD64",
+    "cpu": "Intel(R) Core(TM) i5-4590 CPU @ 3.30GHz",
+    "nucleos_logicos": 4,
+    "ram_gb": 15.9,
+    "tensorflow": "2.21.0",
+    "keras": "3.15.1",
+    "dispositivos_tf": [
+      "CPU"
+    ]
+  },
+  "sha256": {
+    "dataset": "21a705d23381b0dfd6a6416da701b490744f1fc3b47e9ff3db3968c420ffa10c",
+    "muestra_15000": "6b4ede7be0c90e639541f7944c0a2979bd6133179a52f4d175f4da40154e2636",
+    "train_ids": "6fdb3e780a3b7ecf2c53e79ffb2d632ec922a51dd6ec6b1d92b4bf73fdd15d7e",
+    "validation_ids": "903ebb6496b6a409a43d8c03cc3196c156e8b4d7aa06ea91048daf2a2c04a650",
+    "test_ids": "d7ba196851d572454b63e15d18dd245a37ccd20624d1cc803feb3b7d4e99f1e1",
+    "scaler_json": "77598856964c29725f7c39919c1f51840c3de5a9b85a792123edca9558790fe4"
+  }
+}

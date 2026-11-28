@@ -77,3 +77,18 @@ Los cuadernos históricos se movieron conservando sus bytes. Los nuevos cuaderno
 no ejecutan ajuste de modelos. La construcción de la CNN y la lectura del modelo
 son operaciones diferentes de entrenar. El único código de ajuste de árbol está
 encapsulado como referencia no invocada en el notebook 10.
+
+## Actualización 2026-11-28 (protocolo definitivo y experimento final)
+
+Este documento describe la **reorganización documental** de los experimentos históricos A y B; su contenido
+anterior se conserva. Desde esa fecha existe además un protocolo definitivo posterior:
+
+- `docs/protocolo_experimental.md`: protocolo fijado antes de ejecutar el experimento final.
+- Particiones 70/15/15 con IDs exactos y scaler serializado (`resultados/nuevo_experimento/particiones/`).
+  Corrige las limitaciones históricas «no se serializó el escalador ni un inventario de particiones»
+  **para el experimento final** (siguen siendo ciertas para A y B).
+- Experimento multisemilla con baselines en `resultados/nuevo_experimento/final/` (ver README y cuaderno 12).
+  «No hay repetición entre semillas» sigue siendo cierto solo para A y B.
+- El cuaderno 09 ya no es una comparación descriptiva de A y B: ejecuta/lee el experimento final.
+  La comparación A/B se documenta en el cuaderno 07.
+- Los artefactos históricos de la tabla anterior no se modificaron.

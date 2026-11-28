@@ -1,0 +1,10 @@
+{
+  "descripcion": "Reentrenamiento de verificación de la CNN, semilla 42, en carpeta temporal (no sobrescribe final/). Mismo código, particiones y entorno.",
+  "fecha": "2026-11-28",
+  "max_abs_diff_prob_test": 2.9793548628198607e-08,
+  "epocas_repro": 20,
+  "epocas_orig": 20,
+  "auc_repro": 0.769033276675035,
+  "auc_orig": 0.769033276675035,
+  "criterio": "max_abs_diff_prob_test < 1e-6 y mismas épocas"
+}

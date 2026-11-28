@@ -1,0 +1,3 @@
+comparación,Δ ROC-AUC (medias),IC entre semillas se solapan,bootstrap Δ inf,bootstrap Δ sup,bootstrap excluye 0,veredicto
+CNN − LogisticRegression,0.003859165013145316,True,-0.00993219338523725,0.0017310476710580937,False,sin evidencia suficiente de diferencia
+CNN − RandomForest,0.008608979510557724,False,-0.01175297360023203,0.011339745857774267,False,sin evidencia suficiente de diferencia

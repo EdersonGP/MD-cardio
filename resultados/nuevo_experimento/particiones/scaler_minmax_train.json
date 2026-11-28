@@ -1,0 +1,44 @@
+{
+  "tipo": "MinMaxScaler",
+  "ajustado_con": "train_ids.csv (10 500 registros)",
+  "variables": [
+    "age",
+    "gender",
+    "height",
+    "weight",
+    "ap_hi",
+    "ap_lo",
+    "cholesterol",
+    "gluc",
+    "smoke",
+    "alco",
+    "active"
+  ],
+  "data_min": [
+    29.730321697467488,
+    1.0,
+    120.0,
+    36.0,
+    70.0,
+    40.0,
+    1.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "data_max": [
+    64.88980150581793,
+    2.0,
+    196.0,
+    200.0,
+    240.0,
+    140.0,
+    3.0,
+    3.0,
+    1.0,
+    1.0,
+    1.0
+  ],
+  "n_samples_seen": 10500
+}
