@@ -1,43 +1,38 @@
-% BORRADOR CIENTÍFICO — SEMANAS 12 Y 13
-% Todo resultado numérico debe poder rastrearse a los artefactos del experimento.
-% No se afirma superioridad, equivalencia, causalidad ni utilidad clínica
-% cuando el diseño experimental no permite sostenerlas.
-
 \documentclass[11pt,a4paper]{article}
 
 % =========================================================
-% PAQUETES
+% CONFIGURACIÓN GENERAL
 % =========================================================
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage[spanish,es-tabla]{babel}
-\usepackage{graphicx}
-\usepackage{booktabs}
+\usepackage[spanish,es-nodecimaldot]{babel}
+
 \usepackage{amsmath}
-\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{microtype}
+\usepackage{url}
 \usepackage[hidelinks]{hyperref}
 \usepackage[margin=2.5cm]{geometry}
 
 \graphicspath{{figuras/}}
 
-\newcommand{\pendiente}[1]{%
-    \textcolor{red}{[PENDIENTE: #1]}%
-}
+\setlength{\parindent}{1.25em}
+\setlength{\parskip}{0pt}
 
-% =========================================================
-% DATOS DEL ARTÍCULO
-% =========================================================
-\title{Evaluación experimental de un modelo de aprendizaje profundo para la clasificación de enfermedades cardiovasculares mediante datos clínicos}
+\title{Evaluación reproducible de una 1D-CNN de complejidad reducida frente a modelos baseline para clasificación cardiovascular}
 
-\author{Ederson Gomez Prado\\
+\author{
+Ederson Gomez Prado\\
 Universidad Nacional de San Cristóbal de Huamanga\\
-Ayacucho, Perú}
+Ayacucho, Perú
+}
 
 \date{}
 
-% =========================================================
-% DOCUMENTO
-% =========================================================
 \begin{document}
 
 \maketitle
@@ -46,322 +41,372 @@ Ayacucho, Perú}
 % RESUMEN
 % =========================================================
 \begin{abstract}
-Las enfermedades cardiovasculares representan un problema relevante de salud pública y han motivado el uso de modelos de aprendizaje automático sobre datos clínicos estructurados. Este trabajo evalúa experimentalmente una red neuronal convolucional unidimensional (1D-CNN) de complejidad reducida, con 34\,529 parámetros, para clasificar la presencia de enfermedad cardiovascular a partir de 11 variables clínicas y de estilo de vida. Se utilizó una muestra estratificada de 15\,000 registros, dividida en entrenamiento, validación y prueba en proporciones 70/15/15, manteniendo un conjunto de prueba congelado. La 1D-CNN fue evaluada frente a regresión logística y Random Forest utilizando las mismas particiones y condiciones de entrada. En cinco ejecuciones independientes, la CNN obtuvo una ROC-AUC de $0{,}7769 \pm 0{,}0047$, mientras que Random Forest alcanzó $0{,}7682 \pm 0{,}0015$; la regresión logística, determinista bajo la configuración empleada, obtuvo 0,7730. Según el criterio de comparación definido antes del experimento, no se obtuvo evidencia suficiente para afirmar una diferencia entre la CNN y los modelos de referencia. Los resultados muestran que la arquitectura propuesta posee capacidad discriminativa bajo las condiciones evaluadas, sin demostrar superioridad ni equivalencia frente a los baselines.
+Las enfermedades cardiovasculares constituyen una de las principales causas de mortalidad a nivel mundial. Este estudio evalúa experimentalmente una red neuronal convolucional unidimensional (1D-CNN) de complejidad paramétrica reducida para clasificar la presencia de enfermedad cardiovascular a partir de datos clínicos estructurados. Se utilizó el \textit{Cardiovascular Disease Dataset}, compuesto originalmente por 70\,000 registros, del cual se obtuvo una muestra estratificada de 15\,000 observaciones después de aplicar criterios operacionales de calidad. La 1D-CNN, con 34\,529 parámetros entrenables, se comparó con regresión logística y Random Forest utilizando las mismas particiones de entrenamiento, validación y prueba. La CNN obtuvo un ROC-AUC medio de $0{,}7769 \pm 0{,}0047$, Random Forest alcanzó $0{,}7682 \pm 0{,}0015$ y la regresión logística obtuvo 0,7730. Random Forest presentó valores ligeramente superiores de exactitud y F1-score, por lo que ningún modelo dominó todas las métricas. Bajo el criterio experimental preespecificado no se obtuvo evidencia suficiente para afirmar una diferencia de desempeño entre la 1D-CNN y los modelos baseline. Los resultados muestran la importancia de utilizar protocolos reproducibles y comparaciones realizadas sobre las mismas particiones antes de atribuir diferencias de desempeño únicamente a la arquitectura del modelo.
 \end{abstract}
 
-\noindent
-\textbf{Palabras clave:} enfermedades cardiovasculares, aprendizaje profundo, 1D-CNN, datos clínicos, evaluación experimental, reproducibilidad.
+\noindent\textbf{Palabras clave:} enfermedades cardiovasculares; aprendizaje profundo; 1D-CNN; datos clínicos; clasificación; reproducibilidad.
 
 % =========================================================
 % 1. INTRODUCCIÓN
 % =========================================================
 \section{Introducción}
 
-Las enfermedades cardiovasculares constituyen un problema relevante de salud pública y han impulsado el desarrollo de métodos computacionales orientados al análisis de variables clínicas para apoyar tareas de clasificación y estimación de riesgo. En este contexto, los algoritmos de aprendizaje automático permiten identificar patrones en datos estructurados y construir modelos predictivos a partir de características clínicas, antropométricas y de estilo de vida. \pendiente{Incorporar aquí cifras epidemiológicas y una referencia verificable de la OMS u otra fuente primaria.}
+Las enfermedades cardiovasculares (ECV) constituyen la principal causa de muerte a nivel mundial y representan uno de los principales problemas de salud pública. La Organización Mundial de la Salud estima que aproximadamente 19,8 millones de personas fallecieron por enfermedades cardiovasculares en 2022, lo que representó alrededor del 32\,\% de todas las muertes registradas a nivel global~\cite{who2025}. Entre los factores asociados al riesgo cardiovascular se encuentran la presión arterial elevada, alteraciones en los niveles de glucosa y colesterol, el tabaquismo, la inactividad física, el consumo perjudicial de alcohol y determinadas características antropométricas.
 
-Entre los enfoques de aprendizaje profundo aplicados a este tipo de información se encuentran las redes neuronales convolucionales unidimensionales (1D-CNN). Aunque originalmente las operaciones convolucionales se utilizan ampliamente en señales e imágenes, también pueden aplicarse sobre vectores estructurados cuando las variables se representan como una secuencia de entrada. Honi y Szathmary~\cite{honi2024} estudiaron este enfoque para predicción cardiovascular mediante una 1D-CNN, constituyendo el principal antecedente metodológico del presente trabajo.
+El crecimiento de los registros clínicos digitales ha favorecido el uso de técnicas de aprendizaje automático para apoyar tareas de clasificación y predicción cardiovascular. Estos métodos permiten analizar simultáneamente variables demográficas, antropométricas, clínicas y de estilo de vida con el objetivo de identificar patrones asociados con la presencia de enfermedad cardiovascular. Entre los modelos utilizados se encuentran algoritmos clásicos, como la regresión logística y Random Forest, así como arquitecturas de aprendizaje profundo capaces de modelar relaciones no lineales entre las variables.
 
-Sin embargo, el desempeño de un modelo no depende exclusivamente de su arquitectura. La preparación de los datos, las particiones, la prevención de fuga de información, la selección de hiperparámetros y la variabilidad introducida por las semillas aleatorias pueden modificar los resultados experimentales. Por esta razón, una evaluación reproducible requiere controlar estas condiciones y comparar los modelos bajo un mismo protocolo.
+Dentro de los enfoques de aprendizaje profundo, las redes neuronales convolucionales unidimensionales (1D-CNN) han sido empleadas sobre datos clínicos estructurados. Khan Mamun y Elfouly~\cite{khanmamun2023} propusieron una 1D-CNN para la detección de enfermedad cardiovascular mediante parámetros clínicos, mientras que Honi y Szathmary~\cite{honi2024} desarrollaron una arquitectura convolucional unidimensional utilizando el conjunto Heart Disease del repositorio UCI. Estos estudios muestran que las convoluciones unidimensionales pueden aplicarse más allá del procesamiento convencional de señales, utilizando vectores de características clínicas como entrada del modelo.
 
-La pregunta de investigación planteada es:
+Sin embargo, el desempeño reportado por un modelo no depende únicamente de su arquitectura. Factores como el conjunto de datos utilizado, los criterios de limpieza, el tratamiento de valores atípicos, el método de normalización, las particiones de entrenamiento y prueba, la selección de hiperparámetros y las condiciones de evaluación pueden modificar las métricas obtenidas. En consecuencia, los resultados publicados por diferentes estudios no siempre pueden compararse directamente cuando sus protocolos experimentales son distintos.
 
-\begin{quote}
-\textit{¿Qué desempeño discriminativo presenta una 1D-CNN de complejidad paramétrica reducida, con 34\,529 parámetros, frente a modelos baseline clásicos para clasificar la presencia de enfermedad cardiovascular a partir de 11 variables clínicas y de estilo de vida, bajo un protocolo reproducible y una comparación justa sobre los mismos datos?}
-\end{quote}
+Además, las arquitecturas profundas pueden incorporar una cantidad considerable de parámetros y aumentar la complejidad computacional sin garantizar necesariamente una mejora sustancial respecto de modelos clásicos. Por ello, resulta pertinente analizar si una arquitectura 1D-CNN de complejidad paramétrica reducida puede alcanzar un desempeño discriminativo competitivo cuando se compara con modelos de referencia bajo las mismas condiciones experimentales.
 
-El objetivo general es evaluar experimentalmente el desempeño discriminativo de la 1D-CNN frente a regresión logística y Random Forest, utilizando la misma muestra, las mismas particiones, el mismo conjunto de prueba congelado y condiciones de preprocesamiento controladas.
+En este contexto, todavía existe evidencia limitada sobre el comportamiento de arquitecturas 1D-CNN de complejidad reducida cuando son evaluadas frente a modelos baseline clásicos utilizando exactamente la misma muestra, las mismas particiones, el mismo conjunto de prueba y múltiples ejecuciones independientes. Esta condición es relevante para distinguir las diferencias atribuibles al modelo de aquellas originadas por cambios en el protocolo experimental.
 
-Las principales contribuciones de este trabajo son:
+Para abordar este vacío, el presente estudio evalúa experimentalmente una 1D-CNN de 34\,529 parámetros frente a regresión logística y Random Forest para clasificar la presencia de enfermedad cardiovascular a partir de 11 variables clínicas y de estilo de vida. Se emplea una muestra estratificada de 15\,000 registros obtenida del \textit{Cardiovascular Disease Dataset}, con particiones fijas de entrenamiento, validación y prueba, preprocesamiento ajustado exclusivamente con los datos de entrenamiento y un conjunto de prueba congelado. Asimismo, se realizan múltiples ejecuciones independientes para analizar la variabilidad de los modelos y fortalecer la reproducibilidad del experimento.
 
-\begin{itemize}
-    \item una evaluación reproducible de una 1D-CNN de 34\,529 parámetros sobre datos cardiovasculares estructurados;
-    \item una comparación experimental con regresión logística y Random Forest bajo las mismas particiones y métricas;
-    \item un análisis de variabilidad entre cinco ejecuciones independientes para la CNN y Random Forest;
-    \item una documentación explícita de las decisiones de limpieza, riesgos de fuga, limitaciones y amenazas a la validez.
-\end{itemize}
+El objetivo del estudio es evaluar el desempeño discriminativo de la 1D-CNN propuesta frente a los modelos baseline bajo un protocolo experimental controlado y reproducible. La métrica primaria utilizada es ROC-AUC, complementada con exactitud, precisión, exhaustividad y F1-score. Los resultados se analizan considerando tanto su valor medio como la variabilidad entre ejecuciones, evitando interpretar pequeñas diferencias numéricas como evidencia automática de superioridad.
 
-El resto del artículo presenta los trabajos relacionados, el método, la configuración experimental, los resultados, la discusión, las limitaciones y las conclusiones.
+Las principales contribuciones de esta investigación son: i) la evaluación reproducible de una 1D-CNN de complejidad paramétrica reducida sobre datos cardiovasculares estructurados; ii) la comparación con regresión logística y Random Forest utilizando exactamente las mismas particiones; iii) el análisis de variabilidad mediante múltiples semillas; y iv) la documentación explícita de las decisiones de preparación de datos, control de fuga de información, reproducibilidad y amenazas a la validez experimental.
+
+El resto del artículo se organiza de la siguiente manera. La Sección 2 presenta los trabajos relacionados. La Sección 3 describe los materiales y métodos empleados, incluyendo el conjunto de datos, el preprocesamiento, las particiones, los modelos y el protocolo de evaluación. La Sección 4 presenta y discute los resultados obtenidos. Finalmente, la Sección 5 resume las principales conclusiones y las líneas de trabajo futuro.
 
 % =========================================================
 % 2. TRABAJOS RELACIONADOS
 % =========================================================
 \section{Trabajos relacionados}
 
-Honi y Szathmary~\cite{honi2024} propusieron un enfoque basado en una 1D-CNN para la predicción de enfermedades cardiovasculares mediante variables clínicas estructuradas. Su trabajo incorporó procedimientos de preprocesamiento, análisis de características y diferentes estrategias de validación. Este estudio constituye un antecedente metodológico para el uso de convoluciones unidimensionales sobre datos cardiovasculares.
+Diversos estudios han abordado la clasificación y predicción de enfermedades cardiovasculares mediante técnicas de aprendizaje automático y aprendizaje profundo. Las propuestas existentes difieren en el conjunto de datos utilizado, las variables consideradas, el preprocesamiento aplicado, los modelos evaluados y las estrategias de validación, lo que dificulta la comparación directa entre los resultados reportados.
 
-Otros estudios han utilizado algoritmos clásicos de aprendizaje automático y arquitecturas profundas para la clasificación cardiovascular, evidenciando que el desempeño depende tanto del método empleado como del conjunto de datos y del protocolo de evaluación. \pendiente{Incorporar aquí únicamente antecedentes que hayan sido consultados y verificados documentalmente.}
+Padmanabhan et al.~\cite{padmanabhan2019} evaluaron métodos de aprendizaje automático para la predicción del riesgo cardiovascular utilizando dos conjuntos de datos públicos. Uno de ellos corresponde a un conjunto de 70\,000 registros con variables demográficas, antropométricas, clínicas y de estilo de vida, además de una variable objetivo binaria asociada con la presencia de enfermedad cardiovascular. Este conjunto coincide con la fuente utilizada en la presente investigación. Los autores compararon modelos desarrollados manualmente mediante scikit-learn con herramientas de aprendizaje automático automatizado, mostrando que diferentes estrategias de modelado pueden obtener resultados competitivos sobre el mismo conjunto de datos.
 
-En el presente trabajo, las métricas reportadas por Honi y Szathmary se utilizan únicamente como referencia bibliográfica y no como baseline experimental, debido a que su conjunto de datos, particiones y protocolo son diferentes. Por esta razón, no se realiza una comparación directa entre sus porcentajes y los resultados obtenidos aquí.
+Kumar et al.~\cite{kumar2021} desarrollaron un sistema automatizado para el diagnóstico de enfermedades mediante diferentes algoritmos de aprendizaje automático. Para los datos cardiovasculares, su metodología incorporó etapas de limpieza y tratamiento de valores atípicos antes del entrenamiento. Este trabajo evidencia la importancia de la preparación del conjunto de datos y de la identificación de observaciones inconsistentes antes de evaluar el desempeño de un modelo predictivo.
 
-% =========================================================
-% 3. MÉTODO
-% =========================================================
-\section{Método}
+En el ámbito del aprendizaje profundo, Khan Mamun y Elfouly~\cite{khanmamun2023} propusieron una red neuronal convolucional unidimensional para la detección de enfermedad cardiovascular a partir de parámetros clínicos. La arquitectura fue comparada con modelos como Random Forest, AdaBoost, máquinas de soporte vectorial y redes neuronales convencionales. Sus resultados muestran la viabilidad de utilizar convoluciones unidimensionales sobre variables clínicas estructuradas; sin embargo, el conjunto de datos y el protocolo experimental utilizados son diferentes de los empleados en el presente estudio.
 
-\subsection{Datos}
+Honi y Szathmary~\cite{honi2024} desarrollaron una 1D-CNN para la predicción de enfermedades cardiovasculares utilizando el conjunto Heart Disease del repositorio UCI. Su metodología incorporó preprocesamiento, selección de características y diferentes estrategias de validación. Este estudio constituye el principal antecedente metodológico para el uso de una arquitectura convolucional unidimensional en esta investigación. No obstante, el tamaño y la estructura del conjunto de datos, así como el protocolo de evaluación, difieren de los utilizados en el presente trabajo, por lo que sus métricas no se consideran directamente comparables.
 
-Se utiliza el archivo \texttt{cardio\_train.csv}, compuesto por 70\,000 registros y 13 columnas. En la versión utilizada no se identificaron valores faltantes ni duplicados exactos considerando todas las columnas.
+Más recientemente, Lin y Fan~\cite{lin2024} propusieron FMI-CAECD, una arquitectura basada en múltiples entradas convolucionales unidimensionales y mecanismos de atención para la predicción de enfermedades cardiovasculares. Su enfoque incorpora fusión de características y mecanismos de atención de canal, además de técnicas de explicabilidad mediante SHAP. Este tipo de propuestas representa una evolución hacia arquitecturas más complejas orientadas a mejorar el desempeño y la interpretación de los modelos.
 
-\pendiente{Verificar documentalmente autoría, URL original, versión y licencia del dataset antes de la entrega final.}
+En conjunto, los estudios revisados muestran que tanto los modelos clásicos de aprendizaje automático como las arquitecturas basadas en 1D-CNN pueden utilizarse para la clasificación cardiovascular a partir de variables clínicas estructuradas. Sin embargo, las diferencias entre conjuntos de datos, procedimientos de limpieza, estrategias de normalización, particiones y protocolos de evaluación dificultan una comparación directa entre los resultados publicados. Asimismo, existe evidencia limitada sobre el comportamiento de arquitecturas 1D-CNN de complejidad paramétrica reducida cuando se comparan de manera controlada con modelos baseline clásicos utilizando exactamente la misma muestra, las mismas particiones y múltiples ejecuciones independientes.
 
-La variable objetivo es \texttt{cardio}, de naturaleza binaria. El identificador \texttt{id} se conserva exclusivamente para trazabilidad y no se utiliza como predictor.
-
-Las 11 variables predictoras son:
-
-\begin{itemize}
-    \item edad (\texttt{age});
-    \item sexo (\texttt{gender});
-    \item altura (\texttt{height});
-    \item peso (\texttt{weight});
-    \item presión arterial sistólica (\texttt{ap\_hi});
-    \item presión arterial diastólica (\texttt{ap\_lo});
-    \item colesterol (\texttt{cholesterol});
-    \item glucosa (\texttt{gluc});
-    \item tabaquismo (\texttt{smoke});
-    \item consumo de alcohol (\texttt{alco});
-    \item actividad física (\texttt{active}).
-\end{itemize}
-
-La edad, originalmente expresada en días, se transforma a años mediante la relación $\texttt{age}/365{,}25$.
-
-El conjunto reutilizado proporciona directamente la etiqueta \texttt{cardio}. No se dispone de anotaciones individuales por especialista ni de registros de adjudicación, por lo que no es posible calcular acuerdo interanotador. Esta ausencia se considera una limitación del estudio.
-
-\subsection{Criterios operacionales de consistencia y limpieza}
-
-Se aplicaron criterios operacionales de consistencia definidos para este experimento. Estos criterios no representan límites médicos universales.
-
-Los intervalos utilizados fueron:
-
-\begin{itemize}
-    \item edad: 18--100 años;
-    \item altura: 120--220 cm;
-    \item peso: 30--250 kg;
-    \item presión sistólica: 70--250;
-    \item presión diastólica: 40--200;
-    \item presión sistólica mayor que presión diastólica.
-\end{itemize}
-
-Se identificaron 1\,385 registros con al menos una inconsistencia, equivalentes al 1,98\,\% del conjunto original. Después de la exclusión quedaron 68\,615 registros: 34\,670 correspondientes a \texttt{cardio}=0 y 33\,945 a \texttt{cardio}=1.
-
-La exclusión no fue proporcionalmente idéntica entre clases. Se excluyó aproximadamente el 1,00\,\% de los registros originalmente pertenecientes a \texttt{cardio}=0 y el 2,96\,\% de los pertenecientes a \texttt{cardio}=1. Esta diferencia se considera una posible fuente de sesgo de selección y se analiza posteriormente como limitación.
-
-\subsection{Muestra experimental}
-
-A partir de los 68\,615 registros considerados consistentes se obtuvo una muestra estratificada de 15\,000 observaciones mediante \texttt{random\_state}=42.
-
-La muestra contiene:
-
-\begin{itemize}
-    \item 7\,579 observaciones con \texttt{cardio}=0;
-    \item 7\,421 observaciones con \texttt{cardio}=1.
-\end{itemize}
+Para abordar este vacío, el presente estudio evalúa una 1D-CNN de 34\,529 parámetros frente a regresión logística y Random Forest bajo un protocolo experimental reproducible. Los tres modelos utilizan la misma muestra estratificada de 15\,000 registros, las mismas particiones de entrenamiento, validación y prueba y un conjunto de prueba congelado. Además, se analiza la variabilidad entre semillas en los modelos estocásticos, con el propósito de evitar que las conclusiones dependan de una única ejecución.
 
 % =========================================================
-% 4. MODELOS
+% 3. MATERIALES Y MÉTODOS
 % =========================================================
-\subsection{Modelos evaluados}
+\section{Materiales y métodos}
 
-Se evaluaron tres modelos: regresión logística, Random Forest y la 1D-CNN propuesta.
+\subsection{Dataset}
 
-La regresión logística utilizó penalización L2, $C=1{,}0$, solver \texttt{lbfgs} y un máximo de 1\,000 iteraciones.
+Se utilizó el \textit{Cardiovascular Disease Dataset}, asociado a la publicación de Svetlana Ulianova en Kaggle~\cite{ulianova2019} y disponible también mediante OpenML con el identificador 45547. La copia utilizada en este estudio corresponde al archivo \texttt{cardio\_train.csv} y contiene 70\,000 registros, 11 variables predictoras, una variable objetivo binaria y un identificador.
 
-Random Forest se configuró con 300 árboles, profundidad máxima sin restricción y \texttt{min\_samples\_leaf}=1. Cada ejecución utilizó una semilla diferente.
+Las variables predictoras incluyen características demográficas, antropométricas, clínicas y de estilo de vida. La variable objetivo \texttt{cardio} indica la presencia o ausencia registrada de enfermedad cardiovascular. El identificador \texttt{id} se conservó únicamente para trazabilidad y no se utilizó como predictor. La Tabla~\ref{tab:variables} resume las variables consideradas.
 
-La arquitectura de la 1D-CNN fue:
+\begin{table}[htbp]
+\centering
+\caption{Variables utilizadas en el estudio.}
+\label{tab:variables}
+\small
+\begin{tabularx}{\textwidth}{>{\ttfamily}l X l}
+\toprule
+Variable & Descripción & Unidad / valores \\
+\midrule
+age & Edad & días; transformada a años \\
+gender & Sexo & 1 / 2 \\
+height & Altura & cm \\
+weight & Peso & kg \\
+ap\_hi & Presión arterial sistólica & mmHg \\
+ap\_lo & Presión arterial diastólica & mmHg \\
+cholesterol & Nivel de colesterol & 1--3 \\
+gluc & Nivel de glucosa & 1--3 \\
+smoke & Tabaquismo & 0 / 1 \\
+alco & Consumo de alcohol & 0 / 1 \\
+active & Actividad física & 0 / 1 \\
+cardio & Presencia de ECV (objetivo) & 0 / 1 \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
-\begin{enumerate}
-    \item entrada de dimensión $(11,1)$;
-    \item Conv1D con 32 filtros, kernel 3, padding \textit{same} y ReLU;
-    \item Conv1D con 96 filtros, kernel 3, padding \textit{same} y ReLU;
-    \item GlobalAveragePooling1D;
-    \item capa densa de 256 unidades con ReLU;
-    \item Dropout de 0,30;
-    \item capa de salida sigmoide.
-\end{enumerate}
+La distribución original de la variable objetivo fue prácticamente balanceada: 35\,021 registros con \texttt{cardio}=0 y 34\,979 con \texttt{cardio}=1. No se identificaron valores faltantes ni duplicados exactos considerando todas las columnas.
 
-La arquitectura contiene exactamente 34\,529 parámetros entrenables.
-
-Se utilizó Adam con tasa de aprendizaje de 0,001 y entropía cruzada binaria como función de pérdida. \pendiente{Verificar e incorporar referencias de Random Forest, Adam y Dropout antes de la versión final.}
-
-% =========================================================
-% 5. CONFIGURACIÓN EXPERIMENTAL
-% =========================================================
-\section{Configuración experimental}
-
-La muestra se dividió de manera estratificada en:
-
-\begin{itemize}
-    \item entrenamiento: 10\,500 registros (70\,\%);
-    \item validación: 2\,250 registros (15\,\%);
-    \item prueba: 2\,250 registros (15\,\%).
-\end{itemize}
-
-Los identificadores exactos de cada partición se almacenaron para garantizar trazabilidad. No se identificaron intersecciones de \texttt{id} entre entrenamiento, validación y prueba.
-
-El preprocesamiento mediante \texttt{MinMaxScaler} se ajustó exclusivamente utilizando los datos de entrenamiento. Posteriormente se utilizó el mismo transformador, sin reajuste, sobre validación y prueba. El identificador \texttt{id} fue excluido antes del entrenamiento.
-
-El conjunto de prueba permaneció congelado y no se utilizó para seleccionar hiperparámetros, épocas, umbral o arquitectura durante el experimento final.
-
-Para la CNN se utilizó un tamaño de lote de 32, un máximo de 100 épocas y \textit{EarlyStopping} sobre \texttt{val\_loss}, con paciencia de 10 épocas y restauración de los mejores pesos.
-
-Se realizaron cinco ejecuciones independientes para la CNN y Random Forest utilizando las semillas:
+La edad, originalmente expresada en días, se transformó a años mediante:
 
 \[
-\{42, 123, 2026, 7, 99\}.
+\text{edad}_{\text{años}}
+=
+\frac{\text{edad}_{\text{días}}}{365{,}25}.
 \]
 
-La regresión logística fue determinista bajo la configuración utilizada, por lo que se ejecutó una sola vez.
+El conjunto proporciona directamente la variable objetivo y no incluye información suficiente para verificar de manera independiente el proceso de etiquetado o calcular acuerdo interanotador. Asimismo, la licencia de redistribución de la copia utilizada no pudo verificarse documentalmente, por lo que no se atribuye al dataset una licencia específica.
 
-La métrica primaria fue ROC-AUC. Como métricas secundarias se utilizaron exactitud, precisión, exhaustividad y F1, con un umbral de clasificación de 0,5.
+\subsection{Calidad y preprocesamiento de los datos}
 
-Para CNN y Random Forest se reportaron media, desviación estándar muestral, número de ejecuciones e intervalo de confianza al 95\,\% de la media basado en la distribución t de Student. Para la regresión logística, al existir una sola ejecución determinista, se reportó únicamente el valor puntual.
+Antes de construir la muestra experimental se realizó una auditoría de calidad para identificar registros con valores inconsistentes. Se definieron criterios operacionales orientados a detectar observaciones extremas o relaciones fisiológicamente incoherentes dentro del contexto del experimento. Estos criterios no se interpretan como límites médicos universales.
 
-Adicionalmente se calcularon intervalos mediante bootstrap sobre el conjunto de prueba para apoyar la comparación pareada de ROC-AUC.
+Los intervalos utilizados fueron: edad entre 18 y 100 años, altura entre 120 y 220 cm, peso entre 30 y 250 kg, presión sistólica entre 70 y 250 mmHg, presión diastólica entre 40 y 200 mmHg y presión sistólica mayor que presión diastólica.
 
-El criterio operacional de evidencia fue definido antes de observar los resultados finales. Una diferencia se consideró respaldada únicamente cuando:
+La Tabla~\ref{tab:inconsistencias} resume los registros que incumplieron cada criterio.
 
-\begin{enumerate}
-    \item los intervalos al 95\,\% por semilla no se solapaban; y
-    \item el intervalo bootstrap pareado de la diferencia de ROC-AUC excluía cero.
-\end{enumerate}
-
-Si ambas condiciones no se cumplían, el resultado se describía como ``sin evidencia suficiente de diferencia''.
-
-Este criterio se utiliza como una regla operacional conservadora definida previamente. No constituye una prueba formal de equivalencia ni de no inferioridad.
-
-El experimento se ejecutó sobre Windows 11 Pro, CPU Intel Core i5-4590, 16 GB de memoria RAM y sin GPU. El entorno utilizó Python 3.11.9, TensorFlow 2.21.0, Keras 3.15.1, NumPy 2.1.3, pandas 2.2.3, scikit-learn 1.6.1 y SciPy 1.15.1.
-
-% =========================================================
-% 6. RESULTADOS
-% =========================================================
-\section{Resultados}
-
-La Tabla~\ref{tab:resultados} presenta las métricas obtenidas en el conjunto de prueba congelado de 2\,250 registros.
-
-\begin{table}[ht]
+\begin{table}[htbp]
 \centering
-\caption{Desempeño de los modelos sobre el conjunto de prueba. Para CNN y Random Forest se reporta media $\pm$ desviación estándar de cinco ejecuciones independientes; la regresión logística se reporta como una única ejecución determinista.}
-\label{tab:resultados}
-
-\begin{tabular}{lcccc}
+\caption{Incumplimientos detectados durante la auditoría de calidad.}
+\label{tab:inconsistencias}
+\begin{tabular}{lr}
 \toprule
-Modelo & $n$ & ROC-AUC & Exactitud & F1 \\
+Criterio & Registros \\
 \midrule
-1D-CNN &
-5 &
-$0{,}7769 \pm 0{,}0047$ &
-$0{,}7069 \pm 0{,}0062$ &
-$0{,}6988 \pm 0{,}0107$ \\
-
-Random Forest &
-5 &
-$0{,}7682 \pm 0{,}0015$ &
-$0{,}7101 \pm 0{,}0040$ &
-$0{,}7024 \pm 0{,}0041$ \\
-
-Regresión logística &
-1 &
-$0{,}7730$ &
-$0{,}7067$ &
-$0{,}6881$ \\
-
+Edad & 0 \\
+Altura & 53 \\
+Peso & 7 \\
+Presión sistólica & 229 \\
+Presión diastólica & 1\,012 \\
+Sistólica $\leq$ diastólica & 1\,236 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-La CNN alcanzó la mayor ROC-AUC media, con $0{,}7769 \pm 0{,}0047$. El intervalo de confianza al 95\,\% obtenido entre sus cinco ejecuciones fue aproximadamente $[0{,}7711;\,0{,}7827]$.
+Un mismo registro podía incumplir más de un criterio. En total se identificaron 1\,385 registros con al menos una inconsistencia, equivalentes al 1,98\,\% del conjunto original. Después de la exclusión quedaron 68\,615 registros: 34\,670 con \texttt{cardio}=0 y 33\,945 con \texttt{cardio}=1.
 
-Random Forest obtuvo una ROC-AUC media de $0{,}7682 \pm 0{,}0015$, con un intervalo al 95\,\% aproximado de $[0{,}7663;\,0{,}7702]$.
+La limpieza no afectó de forma completamente uniforme a ambas clases. Se excluyó aproximadamente el 1,00\,\% de los registros originalmente pertenecientes a \texttt{cardio}=0 y el 2,96\,\% de los pertenecientes a \texttt{cardio}=1. Esta diferencia se considera una posible fuente de sesgo de selección y se discute posteriormente como limitación.
 
-La regresión logística obtuvo una ROC-AUC puntual de 0,7730.
+A partir del conjunto limpio se obtuvo una muestra experimental estratificada de 15\,000 registros utilizando \texttt{random\_state}=42. La muestra quedó compuesta por 7\,579 registros de la clase negativa y 7\,421 de la clase positiva.
 
-A pesar de que la CNN presentó la mayor ROC-AUC media, el criterio de comparación fijado antes del experimento no permitió establecer evidencia suficiente de una diferencia entre la CNN y cada uno de los modelos de referencia.
+El preprocesamiento numérico se realizó mediante \texttt{MinMaxScaler}. Para evitar fuga de información, el escalador se ajustó exclusivamente con los datos de entrenamiento y luego se aplicó, sin reajuste, a las particiones de validación y prueba.
 
-En las métricas dependientes del umbral se observó un comportamiento diferente. Random Forest presentó una exactitud media de $0{,}7101$ y un F1 medio de $0{,}7024$, ligeramente superiores a los valores medios de la CNN, de $0{,}7069$ y $0{,}6988$, respectivamente.
+\subsection{Partición de los datos}
 
-Por tanto, ningún modelo dominó de manera consistente todas las métricas evaluadas.
+La muestra experimental de 15\,000 registros se dividió de forma estratificada en entrenamiento, validación y prueba utilizando una semilla fija para garantizar reproducibilidad. La partición se realizó antes de ajustar cualquier transformación de los datos.
 
-\begin{figure}[ht]
+\begin{table}[htbp]
 \centering
-\includegraphics[width=\linewidth]{metricas_por_modelo.png}
-\caption{Métricas obtenidas por los modelos sobre el conjunto de prueba congelado. Para CNN y Random Forest se muestran ejecuciones independientes y sus estimaciones agregadas.}
-\label{fig:metricas}
+\caption{Particiones utilizadas en el experimento final.}
+\label{tab:particiones}
+\begin{tabular}{lrr}
+\toprule
+Partición & Registros & Proporción \\
+\midrule
+Entrenamiento & 10\,500 & 70\,\% \\
+Validación & 2\,250 & 15\,\% \\
+Prueba & 2\,250 & 15\,\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La partición de entrenamiento se utilizó para ajustar los parámetros de los modelos y el escalador. La partición de validación se utilizó únicamente durante el entrenamiento de la 1D-CNN para controlar \textit{EarlyStopping}. El conjunto de prueba se mantuvo congelado y no se utilizó para seleccionar hiperparámetros, arquitectura, número de épocas o umbral de decisión.
+
+Los identificadores exactos de cada partición fueron almacenados para garantizar trazabilidad y reproducibilidad. Se verificó además que no existieran intersecciones de \texttt{id} entre entrenamiento, validación y prueba.
+
+Como control adicional, se analizaron patrones de características repetidos ignorando el identificador. Se detectó un patrón compartido entre entrenamiento y validación, pero ninguno entre el conjunto de prueba y las demás particiones. Por ello, bajo los controles realizados no se detectó fuga hacia el conjunto de prueba, aunque esta verificación no permite afirmar ausencia absoluta de dependencia entre observaciones.
+
+\subsection{Selección de modelos}
+
+Se evaluaron tres modelos: regresión logística, Random Forest y una red neuronal convolucional unidimensional (1D-CNN). Los dos primeros se utilizaron como modelos baseline clásicos, mientras que la 1D-CNN constituyó el modelo de aprendizaje profundo propuesto.
+
+La regresión logística se configuró con penalización L2, $C=1{,}0$, solver \texttt{lbfgs} y un máximo de 1\,000 iteraciones. Random Forest se configuró con 300 árboles, profundidad máxima sin restricción, \texttt{min\_samples\_leaf}=1 y una semilla específica para cada ejecución~\cite{breiman2001random}.
+
+La arquitectura 1D-CNN propuesta recibe como entrada un vector de 11 variables representado con dimensión $(11,1)$. La arquitectura final se resume en la Tabla~\ref{tab:arquitectura}.
+
+\begin{table}[htbp]
+\centering
+\caption{Arquitectura de la 1D-CNN propuesta.}
+\label{tab:arquitectura}
+\begin{tabular}{lcc}
+\toprule
+Capa & Configuración & Parámetros \\
+\midrule
+Entrada & $(11,1)$ & 0 \\
+Conv1D & 32 filtros, $k=3$, ReLU & 128 \\
+Conv1D & 96 filtros, $k=3$, ReLU & 9\,312 \\
+GlobalAveragePooling1D & -- & 0 \\
+Dense & 256 unidades, ReLU & 24\,832 \\
+Dropout & 0,30 & 0 \\
+Dense de salida & 1 unidad, sigmoide & 257 \\
+\midrule
+\textbf{Total} & & \textbf{34\,529} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La arquitectura contiene 34\,529 parámetros entrenables. La capa Dropout se incorporó como mecanismo de regularización~\cite{srivastava2014dropout}.
+
+\subsection{Entrenamiento}
+
+Los hiperparámetros se fijaron antes de ejecutar el experimento final y no se realizó búsqueda automática de hiperparámetros. La 1D-CNN se entrenó utilizando el optimizador Adam~\cite{kingma2015adam}, con tasa de aprendizaje de 0,001, entropía cruzada binaria, tamaño de lote de 32 y un máximo de 100 épocas.
+
+Para controlar el sobreajuste se empleó \textit{EarlyStopping} sobre la pérdida de validación (\texttt{val\_loss}), con paciencia de 10 épocas y restauración de los mejores pesos. La partición de validación definida previamente fue utilizada exclusivamente para este propósito.
+
+Se realizaron cinco ejecuciones independientes de la 1D-CNN con las semillas:
+
+\[
+\{42,123,2026,7,99\}.
+\]
+
+Random Forest se ejecutó con las mismas cinco semillas. La regresión logística fue determinista bajo la configuración utilizada, por lo que se ejecutó una única vez.
+
+La implementación de la 1D-CNN se realizó mediante TensorFlow/Keras~\cite{abadi2016tensorflow}; la regresión logística, Random Forest, el escalamiento y las métricas se implementaron mediante scikit-learn~\cite{pedregosa2011scikit}.
+
+\subsection{Evaluación}
+
+La evaluación se realizó exclusivamente sobre el conjunto de prueba congelado de 2\,250 registros. La clase positiva correspondió a \texttt{cardio}=1 y se utilizó un umbral de decisión de 0,5 para las métricas de clasificación.
+
+La métrica primaria fue ROC-AUC. Como métricas secundarias se calcularon exactitud, precisión, exhaustividad y F1-score. Para la 1D-CNN y Random Forest se reportaron la media, la desviación estándar muestral y el intervalo de confianza al 95\,\% entre cinco ejecuciones.
+
+Además, se utilizaron intervalos bootstrap sobre las predicciones del conjunto de prueba para analizar la incertidumbre de ROC-AUC y las diferencias pareadas entre modelos. Antes de observar los resultados finales se definió un criterio operacional conservador: una diferencia en ROC-AUC se consideró respaldada únicamente cuando los intervalos de confianza entre semillas no se solapaban y, simultáneamente, el intervalo bootstrap pareado de la diferencia excluía el valor cero.
+
+Cuando ambas condiciones no se cumplían, el resultado se interpretó como \textit{sin evidencia suficiente de diferencia}. Este criterio no constituye una prueba formal de equivalencia ni de no inferioridad.
+
+% =========================================================
+% 4. RESULTADOS Y DISCUSIÓN
+% =========================================================
+\section{Resultados y discusión}
+
+\subsection{Resultados generales de clasificación}
+
+Los tres modelos fueron evaluados sobre el mismo conjunto de prueba congelado de 2\,250 registros. La Tabla~\ref{tab:resultados_modelos} resume las principales métricas obtenidas. Para Random Forest y la 1D-CNN se reportan la media y la desviación estándar de cinco ejecuciones independientes; la regresión logística se presenta mediante un único valor debido a su comportamiento determinista bajo la configuración empleada.
+
+\begin{table}[htbp]
+\centering
+\caption{Desempeño de los modelos sobre el conjunto de prueba congelado.}
+\label{tab:resultados_modelos}
+\begin{tabular}{lccc}
+\toprule
+Métrica & Regresión logística & Random Forest & 1D-CNN \\
+\midrule
+Accuracy & 0{,}7067 & $0{,}7101 \pm 0{,}0040$ & $0{,}7069 \pm 0{,}0062$ \\
+F1-score & 0{,}6881 & $0{,}7024 \pm 0{,}0041$ & $0{,}6988 \pm 0{,}0107$ \\
+ROC-AUC & 0{,}7730 & $0{,}7682 \pm 0{,}0015$ & $\mathbf{0{,}7769 \pm 0{,}0047}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La 1D-CNN alcanzó el mayor ROC-AUC medio, con $0{,}7769 \pm 0{,}0047$, seguida por la regresión logística con 0,7730 y Random Forest con $0{,}7682 \pm 0{,}0015$. Sin embargo, Random Forest obtuvo valores ligeramente superiores en Accuracy y F1-score. Por tanto, ningún modelo mostró un dominio consistente en todas las métricas evaluadas.
+
+La Figura~\ref{fig:metricas_modelos} presenta las cinco métricas en paneles individuales para facilitar su lectura.
+
+\begin{figure}[htbp]
+\centering
+
+\begin{subfigure}{0.47\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{accuracy.png}
+    \caption{Accuracy.}
+\end{subfigure}
+\hfill
+\begin{subfigure}{0.47\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{precision.png}
+    \caption{Precision.}
+\end{subfigure}
+
+\vspace{0.15cm}
+
+\begin{subfigure}{0.47\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{recall.png}
+    \caption{Recall.}
+\end{subfigure}
+\hfill
+\begin{subfigure}{0.47\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{f1.png}
+    \caption{F1-score.}
+\end{subfigure}
+
+\vspace{0.15cm}
+
+\begin{subfigure}{0.47\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{roc_auc.png}
+    \caption{ROC-AUC.}
+\end{subfigure}
+
+\caption{Comparación del desempeño de regresión logística, Random Forest y 1D-CNN sobre el conjunto de prueba congelado. Los puntos representan ejecuciones individuales, los rombos la media y las barras el intervalo de confianza al 95\,\%.}
+\label{fig:metricas_modelos}
 \end{figure}
 
-\begin{figure}[ht]
+La figura evidencia una mayor variabilidad de la 1D-CNN respecto de Random Forest. En ROC-AUC, la desviación estándar de la CNN fue aproximadamente tres veces mayor, lo que indica mayor sensibilidad a las condiciones de inicialización y entrenamiento. Esta variabilidad debe considerarse al interpretar pequeñas diferencias entre los valores medios.
+
+\subsection{Curvas ROC y comportamiento del entrenamiento}
+
+La Figura~\ref{fig:roc_entrenamiento} muestra, por un lado, las curvas ROC obtenidas en el conjunto de prueba para la semilla 42 y, por otro, la evolución de la pérdida de validación de la 1D-CNN en las cinco semillas consideradas.
+
+\begin{figure}[htbp]
 \centering
-\includegraphics[width=\linewidth]{roc_y_curvas_cnn.png}
-\caption{Curvas ROC correspondientes a la ejecución con semilla 42 y comportamiento de la pérdida de validación de la CNN entre semillas.}
-\label{fig:roc}
+
+\begin{subfigure}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{roc_semilla42.png}
+    \caption{Curvas ROC en el conjunto de prueba para la semilla 42.}
+\end{subfigure}
+\hfill
+\begin{subfigure}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{val_loss_semillas.png}
+    \caption{Pérdida de validación de la 1D-CNN para las cinco semillas.}
+\end{subfigure}
+
+\caption{Comportamiento discriminativo y convergencia del entrenamiento de la 1D-CNN.}
+\label{fig:roc_entrenamiento}
 \end{figure}
 
-La CNN mostró una mayor variabilidad entre ejecuciones que Random Forest. En ROC-AUC, su desviación estándar fue aproximadamente 3,1 veces la del Random Forest. Esta diferencia fue aún mayor en algunas métricas secundarias, particularmente en exhaustividad.
+En la ejecución correspondiente a la semilla 42, las curvas ROC muestran desempeños cercanos entre los tres modelos. Las curvas de pérdida de validación evidencian, a su vez, variación en la trayectoria de entrenamiento de la 1D-CNN entre semillas, consistente con la dispersión observada en sus métricas finales.
 
-La repetición independiente de la CNN con semilla 42 reprodujo el mismo número de épocas y prácticamente las mismas probabilidades de salida, con una diferencia máxima del orden de $3\times10^{-8}$, lo que proporciona evidencia de reproducibilidad dentro del entorno computacional utilizado.
-
-% =========================================================
-% 7. DISCUSIÓN
-% =========================================================
-\section{Discusión}
-
-Los resultados muestran que la 1D-CNN propuesta posee capacidad discriminativa para la clasificación de \texttt{cardio} bajo las condiciones experimentales evaluadas. Su ROC-AUC media fue ligeramente mayor que la obtenida por Random Forest y que el valor puntual de la regresión logística. Sin embargo, el criterio operacional definido antes del experimento no proporcionó evidencia suficiente para afirmar una diferencia entre estos modelos.
-
-Este resultado es relevante porque evita interpretar pequeñas diferencias numéricas como evidencia automática de superioridad. La diferencia entre las ROC-AUC medias de la CNN y Random Forest fue reducida respecto de la variabilidad observada entre ejecuciones de la red neuronal.
-
-Además, las métricas dependientes del umbral muestran que el modelo con mayor ROC-AUC no necesariamente obtiene los mejores valores en todas las medidas. Random Forest alcanzó valores ligeramente superiores de exactitud y F1, mientras que la CNN obtuvo la mayor ROC-AUC media. Por tanto, no existe un modelo claramente dominante en todas las métricas consideradas.
-
-Otro resultado relevante fue la mayor variabilidad de la CNN entre semillas. En comparación con Random Forest, la red neuronal mostró mayor sensibilidad a la inicialización y al orden de los minibatches. En consecuencia, reportar únicamente una ejecución habría proporcionado una visión incompleta de su comportamiento.
-
-Los resultados de Honi y Szathmary~\cite{honi2024} no se comparan numéricamente con los obtenidos en este trabajo porque utilizan otro conjunto de datos y otro protocolo experimental. Su estudio se considera un antecedente metodológico para el uso de 1D-CNN en predicción cardiovascular, pero no un baseline directamente comparable.
-
-El análisis complementario de importancia realizado mediante un árbol de decisión señaló mayor peso relativo de variables como presión sistólica y edad. Sin embargo, estas importancias corresponden al árbol utilizado en dicho análisis y no deben interpretarse como explicaciones internas de la 1D-CNN.
-
-Finalmente, la auditoría de los experimentos históricos mostró que las ejecuciones previas modificaban simultáneamente diferentes factores, entre ellos el escalamiento y el esquema de validación. Por esta razón, las diferencias observadas entre aquellos experimentos no permiten atribuir una mejora al uso de \texttt{MinMaxScaler}. El protocolo final resolvió esta limitación separando las particiones antes de ajustar cualquier transformación.
+En consecuencia, aunque la 1D-CNN presentó el mayor ROC-AUC medio, este resultado no se interpreta por sí solo como evidencia de superioridad. De acuerdo con el criterio experimental preespecificado, no se obtuvo evidencia suficiente para afirmar una diferencia de ROC-AUC entre la CNN y los modelos baseline.
 
 % =========================================================
-% 8. LIMITACIONES
+% TABLA COMPARATIVA CON LITERATURA
 % =========================================================
-\section{Limitaciones}
+\subsection{Comparación con trabajos previos}
 
-El estudio presenta varias limitaciones que deben considerarse al interpretar sus resultados.
+La Tabla~\ref{tab:comparacion_literatura} sitúa los resultados del presente estudio frente a antecedentes relevantes. Los valores deben interpretarse únicamente como referencia contextual, dado que los estudios utilizan diferentes datasets, tamaños muestrales, procedimientos de preprocesamiento y estrategias de validación.
 
-En primer lugar, se utilizó una única partición fija de entrenamiento, validación y prueba. Por tanto, los intervalos calculados entre ejecuciones representan principalmente variabilidad debida a las semillas y no incertidumbre asociada a diferentes particiones del conjunto.
+\begin{table}[htbp]
+\centering
+\caption{Comparación contextual con trabajos relacionados de clasificación cardiovascular.}
+\label{tab:comparacion_literatura}
+\small
+\begin{tabularx}{\textwidth}{l X l c c c}
+\toprule
+Estudio & Método & Datos & Accuracy & F1 & ROC-AUC \\
+\midrule
+Padmanabhan et al.~\cite{padmanabhan2019}
+& ML / AutoML
+& Cardiovascular, 70k
+& 0,74
+& --
+& hasta 0,80 \\
 
-En segundo lugar, la arquitectura de la CNN fue definida después de observar resultados obtenidos en experimentos históricos realizados sobre registros procedentes del mismo conjunto de datos. Aunque el experimento final mantuvo un test congelado durante su ejecución, no puede garantizarse que el proceso global de diseño haya sido completamente independiente de observaciones previas. Existe, por tanto, un posible sesgo optimista residual cuya magnitud no puede cuantificarse.
+Honi y Szathmary~\cite{honi2024}
+& 1D-CNN
+& UCI Heart Disease
+& 0,9995
+& 0,9997
+& -- \\
 
-En tercer lugar, los modelos baseline utilizaron configuraciones fijas y no fueron sometidos a búsqueda de hiperparámetros. En consecuencia, los resultados no representan necesariamente el mejor desempeño posible de regresión logística o Random Forest.
+\textbf{Presente estudio}
+& \textbf{1D-CNN}
+& \textbf{Cardiovascular, muestra 15k}
+& \textbf{0,7069}
+& \textbf{0,6988}
+& \textbf{0,7769} \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
-Los criterios operacionales de consistencia excluyeron proporcionalmente más registros de la clase positiva (\texttt{cardio}=1, aproximadamente 2,96\,\%) que de la clase negativa (aproximadamente 1,00\,\%). La limpieza podría, por tanto, haber modificado parcialmente la distribución de las clases y constituye una posible fuente de sesgo de selección.
-
-El conjunto utilizado proporciona directamente la variable objetivo y no contiene información suficiente para verificar independientemente las etiquetas ni calcular acuerdo entre anotadores.
-
-Se detectó al menos un patrón de características repetido entre entrenamiento y validación cuando se ignora el identificador, aunque no se encontraron patrones compartidos con el conjunto de prueba. Por ello se considera que no existe fuga detectable hacia test bajo los controles realizados, pero no se afirma ausencia absoluta de toda dependencia entre observaciones.
-
-Además, no se realizó validación externa, análisis de calibración, evaluación por subgrupos ni estudio de equidad. Tampoco se evaluó la sensibilidad de los resultados a diferentes criterios de limpieza.
-
-Finalmente, el uso de una Conv1D introduce un orden fijo entre las variables clínicas. El presente estudio evalúa experimentalmente esta representación, pero no demuestra que dicho orden tenga significado clínico ni que sea óptimo.
+La comparación no implica superioridad o inferioridad directa entre estudios. Las diferencias numéricas pueden estar asociadas tanto al modelo como a las características del dataset, la estrategia de limpieza, las particiones y el protocolo de evaluación.
 
 % =========================================================
-% 9. CONCLUSIONES
+% CONTINUACIÓN
 % =========================================================
-\section{Conclusiones}
-
-Se evaluó experimentalmente una red neuronal convolucional unidimensional de 34\,529 parámetros para clasificar la presencia de enfermedad cardiovascular mediante 11 variables clínicas y de estilo de vida.
-
-Bajo una muestra estratificada de 15\,000 registros y un protocolo con particiones fijas 70/15/15, preprocesamiento ajustado exclusivamente con entrenamiento y un conjunto de prueba congelado, la CNN alcanzó una ROC-AUC media de $0{,}7769 \pm 0{,}0047$ en cinco ejecuciones independientes. Random Forest obtuvo $0{,}7682 \pm 0{,}0015$, mientras que la regresión logística alcanzó un valor puntual de 0,7730.
-
-Aunque la CNN presentó la mayor ROC-AUC media, el criterio de comparación fijado antes del experimento no proporcionó evidencia suficiente para afirmar una diferencia entre la red neuronal y los modelos baseline evaluados. Asimismo, Random Forest obtuvo valores ligeramente superiores de exactitud y F1.
-
-Por tanto, los resultados permiten concluir que la 1D-CNN posee capacidad discriminativa bajo las condiciones estudiadas, pero no permiten afirmar superioridad ni equivalencia frente a los baselines.
-
-La evaluación multisemilla también mostró que la CNN presenta mayor variabilidad que Random Forest, lo que evidencia la importancia de utilizar múltiples ejecuciones en lugar de reportar únicamente el mejor entrenamiento.
-
-Los resultados se limitan al dataset, partición, criterios de limpieza y configuraciones utilizadas. No demuestran utilidad clínica, generalización a otras poblaciones, causalidad ni desempeño en escenarios reales.
-
-Como trabajo futuro se recomienda evaluar múltiples particiones, incorporar validación externa, ajustar los modelos baseline bajo presupuestos equivalentes, estudiar calibración y desempeño por subgrupos, y analizar la sensibilidad de los resultados frente a diferentes estrategias de limpieza y representación de las variables.
+% En el siguiente avance se incorporarán:
+% - análisis complementario de importancia de variables;
+% - reproducibilidad;
+% - discusión y limitaciones;
+% - conclusiones finales.
 
 % =========================================================
-% REFERENCIAS
+% BIBLIOGRAFÍA
 % =========================================================
 \bibliographystyle{plain}
 \bibliography{bibliografia}
